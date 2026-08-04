@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排列3 摇号</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d1117; --card:#161b22; --border:#30363d;
+  --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff;
+  --red:#ff7b72; --green:#3fb950; --yellow:#d29922; --orange:#db6d28; --purple:#bc8cff;
+}
+body{
+  background:var(--bg); color:var(--text); min-height:100vh; padding:20px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  display:flex; flex-direction:column; align-items:center;
+}
+.wrap{max-width:560px;width:100%}
+h1{text-align:center;font-size:20px;margin-bottom:20px}
+h1 .sub{color:var(--muted);font-size:13px;font-weight:400}
+
+/* Controls */
+.controls{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:24px;flex-wrap:wrap}
+.count-btns{display:flex;gap:4px}
+.count-btn{
+  padding:6px 14px;font-size:13px;border-radius:6px;cursor:pointer;
+  background:var(--card);border:1px solid var(--border);color:var(--muted);
+  transition:all .15s; font-family:inherit;
+}
+.count-btn.active{background:rgba(88,166,255,.15);border-color:var(--accent);color:var(--accent)}
+.shake-btn{
+  padding:12px 36px;font-size:16px;font-weight:700;border-radius:10px;cursor:pointer;
+  background:linear-gradient(135deg,#c62828,#e84a3f);border:none;color:#fff;
+  box-shadow:0 4px 16px rgba(198,40,40,.4); transition:all .15s; font-family:inherit;
+}
+.shake-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(198,40,40,.5)}
+.shake-btn:active{transform:translateY(0)}
+.shake-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Results */
+.results{display:flex;flex-direction:column;gap:14px}
+.result-row{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:16px 20px; display:flex;align-items:center;gap:16px;
+  animation:fadeIn .3s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.row-label{font-size:12px;color:var(--muted);width:24px;flex-shrink:0}
+.balls{display:flex;gap:10px}
+.ball{
+  width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:800;color:#fff;
+  background:radial-gradient(circle at 30% 28%,#ff8a80,#c62828);
+  box-shadow:0 4px 12px rgba(198,40,40,.35),inset 0 -2px 4px rgba(0,0,0,.2);
+  transition:transform .15s;
+}
+.ball.rolling{animation:bp .06s infinite alternate}
+@keyframes bp{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.1) rotate(4deg)}}
+.info{display:flex;flex-direction:column;gap:4px;flex:1}
+.info-row{display:flex;gap:10px;font-size:13px;flex-wrap:wrap}
+.info-row span{color:var(--muted)}
+.info-row b{color:var(--text)}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:600;margin:0 1px}
+.tag.odd{background:rgba(255,123,114,.15);color:var(--red)}
+.tag.even{background:rgba(88,166,255,.15);color:var(--accent)}
+.tag.big{background:rgba(210,153,34,.15);color:var(--yellow)}
+.tag.small{background:rgba(63,185,80,.15);color:var(--green)}
+.gtype{display:inline-block;padding:1px 8px;border-radius:3px;font-size:11px;font-weight:600;background:rgba(188,140,255,.15);color:var(--purple)}
+
+.empty{text-align:center;color:var(--muted);padding:60px 0;font-size:14px}
+.empty .icon{font-size:48px;margin-bottom:12px;opacity:.3}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin-top:20px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎲 排列3 摇号 <span class="sub">— 摇几个数字做参考</span></h1>
+
+  <div class="controls">
+    <div class="count-btns">
+      <button class="count-btn" onclick="setCount(3)">3组</button>
+      <button class="count-btn active" onclick="setCount(5)">5组</button>
+      <button class="count-btn" onclick="setCount(10)">10组</button>
+    </div>
+    <button class="shake-btn" id="shakeBtn" onclick="shake()">🎯 摇 号</button>
+  </div>
+
+  <div class="results" id="results">
+    <div class="empty">
+      <div class="icon">🎲</div>
+      点「摇号」出数字
+    </div>
+  </div>
+
+  <div class="hint">
+    纯随机生成，仅供娱乐参考<br>
+    排列3每期独立，任何号码中奖概率相同
+  </div>
+</div>
+
+<script>
+let count = 5;
+
+function setCount(n){
+  count = n;
+  document.querySelectorAll('.count-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function gen(){
+  const h=Math.floor(Math.random()*10), t=Math.floor(Math.random()*10), o=Math.floor(Math.random()*10);
+  return {
+    h,t,o,
+    sum:h+t+o,
+    span:Math.max(h,t,o)-Math.min(h,t,o),
+    oe:(h%2?'奇':'偶')+(t%2?'奇':'偶')+(o%2?'奇':'偶'),
+    bs:(h>=5?'大':'小')+(t>=5?'大':'小')+(o>=5?'大':'小'),
+    type:h===t&&t===o?'豹子':(h===t||t===o||h===o?'组三':'组六')
+  };
+}
+
+function shake(){
+  const btn=document.getElementById('shakeBtn');
+  btn.disabled=true;
+  
+  // Build rows with rolling balls
+  const container=document.getElementById('results');
+  container.innerHTML='';
+  const rows=[];
+  for(let i=0;i<count;i++){
+    const d=gen();
+    const row=document.createElement('div');
+    row.className='result-row';
+    row.innerHTML=
+      '<div class="row-label">'+(i+1)+'</div>'+
+      '<div class="balls">'+
+        '<div class="ball rolling" data-final="'+d.h+'">?</div>'+
+        '<div class="ball rolling" data-final="'+d.t+'">?</div>'+
+        '<div class="ball rolling" data-final="'+d.o+'">?</div>'+
+      '</div>'+
+      '<div class="info">'+
+        '<div class="info-row">'+
+          '<span>和值 <b>'+d.sum+'</b></span>'+
+          '<span>跨度 <b>'+d.span+'</b></span>'+
+          '<span class="gtype">'+d.type+'</span>'+
+        '</div>'+
+        '<div class="info-row">'+
+          '<span>'+d.oe.split('').map(c=>'<span class="tag '+(c==='奇'?'odd':'even')+'">'+c+'</span>').join('')+'</span>'+
+          '<span>'+d.bs.split('').map(c=>'<span class="tag '+(c==='大'?'big':'small')+'">'+c+'</span>').join('')+'</span>'+
+        '</div>'+
+      '</div>';
+    container.appendChild(row);
+    rows.push(row);
+  }
+  
+  // Roll animation: stop balls one by one
+  const allBalls=container.querySelectorAll('.ball');
+  let stopped=0;
+  const stopOne=()=>{
+    if(stopped>=allBalls.length){
+      btn.disabled=false;
+      return;
+    }
+    const ball=allBalls[stopped];
+    ball.classList.remove('rolling');
+    ball.textContent=ball.dataset.final;
+    stopped++;
+    setTimeout(stopOne, 80);
+  };
+  
+  // Roll random numbers during animation
+  const rollIv=setInterval(()=>{
+    allBalls.forEach(b=>{
+      if(b.classList.contains('rolling')) b.textContent=Math.floor(Math.random()*10);
+    });
+  },60);
+  
+  // Start stopping after a short delay
+  setTimeout(()=>{
+    clearInterval(rollIv);
+    stopOne();
+  }, 400);
+}
+</script>
+</body>
+</html>
